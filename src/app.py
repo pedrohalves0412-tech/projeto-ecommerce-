@@ -76,4 +76,4 @@ def buscar_produto(id):
     return jsonify({"erro": "Produto não encontrado"}), 404
 
 if __name__ == "__main__":
-    app.run(debug=True)
+   app.run(debug=False)

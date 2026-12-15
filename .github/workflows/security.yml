@@ -1,0 +1,46 @@
+name: Seguranca Loja Facil
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Instalar ferramentas de seguranca
+        run: pip install bandit pip-audit
+
+      - name: Analise SAST
+        run: bandit -r src
+
+      - name: Analise SCA
+        run: pip-audit -r requirements.txt
+
+      - name: Iniciar aplicacao
+        run: docker compose up -d --build
+
+      - name: Aguardar inicializacao
+        run: sleep 30
+
+      - name: Verificar containers
+        run: docker compose ps
+
+      - name: Analise DAST
+        run: |
+          docker run --rm --network host \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:5000 -I
