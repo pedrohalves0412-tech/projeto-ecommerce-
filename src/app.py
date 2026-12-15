@@ -39,6 +39,7 @@ def iniciar_requisicao():
 def registrar_log(response):
     duracao = time.perf_counter() - g.inicio
 
+    # Registra apenas dados operacionais, sem informacoes sensiveis.
     log = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "level": "ERROR" if response.status_code >= 500 else "INFO",

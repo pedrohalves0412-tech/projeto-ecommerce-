@@ -44,3 +44,8 @@ jobs:
           docker run --rm --network host \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://127.0.0.1:5000 -I
+
+      - name: Verificar seguranca dos logs
+        run: |
+          curl --fail http://127.0.0.1:5000/
+          docker compose logs --tail=30 app
