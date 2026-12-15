@@ -1,0 +1,28 @@
+
+groups:
+  - name: loja-facil-alertas
+    rules:
+      - alert: CPUAlta
+        expr: system_cpu_usage > 80
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso elevado de CPU"
+
+      - alert: MemoriaAlta
+        expr: system_memory_usage > 80
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso elevado de memoria"
+
+      - alert: AplicacaoIndisponivel
+        expr: up{job="loja-facil"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Loja Facil indisponivel"
+

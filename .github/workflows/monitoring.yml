@@ -37,11 +37,7 @@ jobs:
         run: curl -fsS http://localhost:9090/api/v1/targets
 
       - name: Verificar Grafana
-        run: |
-          curl -fsS http://localhost:3000/api/health
-          curl -sS -u admin:admin http://localhost:3000/api/datasources/uid/prometheus
-          curl -sS -u admin:admin http://localhost:3000/api/datasources/uid/prometheus/health
-          curl -fsS "http://localhost:9090/api/v1/query?query=up"
+        run: curl -fsS http://localhost:3000/api/health
 
       - name: Instalar Playwright
         run: |
@@ -56,28 +52,47 @@ jobs:
           with sync_playwright() as p:
               browser = p.chromium.launch()
               page = browser.new_page(viewport={"width": 1600, "height": 1400})
-              try:
-                  page.goto("http://localhost:3000/d/loja-facil/loja-facil-monitoramento?kiosk")
-                  page.get_by_text("Uso de CPU (%)", exact=True).first.wait_for(timeout=60000)
-                  page.wait_for_timeout(15000)
-                  page.screenshot(path="dashboard.png", full_page=True)
-              except Exception:
-                  page.screenshot(path="diagnostico.png", full_page=True)
-                  print(page.url)
-                  print(page.locator("body").inner_text())
-                  raise
-              finally:
-                  browser.close()
+              page.goto("http://localhost:3000/d/loja-facil/loja-facil-monitoramento?kiosk")
+              page.get_by_text("Uso de CPU (%)", exact=True).first.wait_for(timeout=60000)
+              page.wait_for_timeout(15000)
+              page.screenshot(path="dashboard.png", full_page=True)
+              browser.close()
           PY
 
-      - name: Salvar imagens
+      - name: Verificar regras de alerta
+        run: curl -fsS http://localhost:9090/api/v1/rules
+
+      - name: Simular incidente
+        run: |
+          docker compose stop app
+          sleep 35
+
+      - name: Verificar alerta disparado
+        run: |
+          curl -fsS http://localhost:9090/api/v1/alerts | tee alertas.json
+          jq -e '.data.alerts | any(.labels.alertname == "AplicacaoIndisponivel" and .state == "firing")' alertas.json
+
+      - name: Recuperar aplicacao
+        if: always()
+        run: |
+          docker compose start app
+          sleep 20
+          curl -fsS http://localhost:5000/produtos
+
+      - name: Verificar recuperacao
+        run: |
+          curl -fsS http://localhost:9090/api/v1/alerts | tee recuperacao.json
+          jq -e '.data.alerts | all(.labels.alertname != "AplicacaoIndisponivel")' recuperacao.json
+
+      - name: Salvar evidencias
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dashboard-grafana
           path: |
             dashboard.png
-            diagnostico.png
+            alertas.json
+            recuperacao.json
 
       - name: Exibir logs
         if: always()
