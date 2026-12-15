@@ -51,27 +51,29 @@ jobs:
 
           with sync_playwright() as p:
               browser = p.chromium.launch()
-              page = browser.new_page(viewport={"width": 1600, "height": 1200})
-              page.goto("http://localhost:3000/login")
-              page.locator('input[name="user"]').fill("admin")
-              page.locator('input[name="password"]').fill("admin")
-              page.get_by_role("button", name="Log in", exact=True).click()
-              page.wait_for_timeout(5000)
-              skip = page.get_by_text("Skip", exact=True)
-              if skip.count():
-                  skip.first.click()
-              page.goto("http://localhost:3000/d/loja-facil/loja-facil-monitoramento")
-              page.get_by_text("Uso de CPU (%)", exact=True).wait_for(timeout=60000)
-              page.wait_for_timeout(15000)
-              page.screenshot(path="dashboard.png", full_page=True)
-              browser.close()
+              page = browser.new_page(viewport={"width": 1600, "height": 1400})
+              try:
+                  page.goto("http://localhost:3000/d/loja-facil/loja-facil-monitoramento?kiosk")
+                  page.get_by_text("Uso de CPU (%)", exact=True).first.wait_for(timeout=60000)
+                  page.wait_for_timeout(15000)
+                  page.screenshot(path="dashboard.png", full_page=True)
+              except Exception:
+                  page.screenshot(path="diagnostico.png", full_page=True)
+                  print(page.url)
+                  print(page.locator("body").inner_text())
+                  raise
+              finally:
+                  browser.close()
           PY
 
-      - name: Salvar imagem do dashboard
+      - name: Salvar imagens
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dashboard-grafana
-          path: dashboard.png
+          path: |
+            dashboard.png
+            diagnostico.png
 
       - name: Exibir logs
         if: always()
