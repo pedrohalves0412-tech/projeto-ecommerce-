@@ -21,6 +21,12 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
+      - name: Verificar sintaxe
+        run: python -m compileall -q src tests
+
+      - name: Executar testes
+        run: python -m pytest tests -v --cov=src --cov-report=term --cov-fail-under=70
+
       - name: Instalar ferramentas de seguranca
         run: pip install bandit pip-audit
 
@@ -30,8 +36,19 @@ jobs:
       - name: Analise SCA
         run: pip-audit -r requirements.txt
 
-      - name: Iniciar aplicacao
-        run: docker compose up -d --build
+      - name: Construir imagem Docker
+        run: docker compose build app
+
+      - name: Analisar imagem com Trivy
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: 'projeto-ecommerce-app'
+          format: 'table'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '0'
+
+      - name: Deploy de teste
+        run: docker compose up -d --no-build
 
       - name: Aguardar inicializacao
         run: sleep 30
