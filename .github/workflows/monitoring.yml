@@ -1,0 +1,44 @@
+
+name: Monitoramento Loja Facil
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  monitoring:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Iniciar os servicos
+        run: docker compose up -d --build
+
+      - name: Aguardar inicializacao
+        run: sleep 30
+
+      - name: Verificar containers
+        run: docker compose ps
+
+      - name: Testar aplicacao
+        run: curl -fsS http://localhost:5000/produtos
+
+      - name: Verificar metricas
+        run: curl -fsS http://localhost:5000/metrics
+
+      - name: Verificar Prometheus
+        run: curl -fsS http://localhost:9090/api/v1/targets
+
+      - name: Verificar Grafana
+        run: curl -fsS http://localhost:3000/api/health
+
+      - name: Exibir logs
+        if: always()
+        run: docker compose logs
+
+      - name: Encerrar servicos
+        if: always()
+        run: docker compose down
