@@ -1,27 +1,12 @@
 
-services:
-  app:
-    build: .
-    command: python -m flask --app src/app.py run --host=0.0.0.0
-    ports:
-      - "5000:5000"
+apiVersion: 1
 
-  prometheus:
-    image: prom/prometheus:latest
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
-    depends_on:
-      - app
-
-  grafana:
-    image: grafana/grafana:latest
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./monitoring/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
-      - ./monitoring/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/provider.yml:ro
-      - ./monitoring/dashboard.json:/var/lib/grafana/dashboards/dashboard.json:ro
-    depends_on:
-      - prometheus
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    orgId: 1
