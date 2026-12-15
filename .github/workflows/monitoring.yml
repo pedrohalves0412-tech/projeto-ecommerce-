@@ -23,8 +23,12 @@ jobs:
       - name: Verificar containers
         run: docker compose ps
 
-      - name: Testar aplicacao
-        run: curl -fsS http://localhost:5000/produtos
+      - name: Gerar requisicoes
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:5000/produtos
+            sleep 1
+          done
 
       - name: Verificar metricas
         run: curl -fsS http://localhost:5000/metrics
@@ -34,6 +38,40 @@ jobs:
 
       - name: Verificar Grafana
         run: curl -fsS http://localhost:3000/api/health
+
+      - name: Instalar Playwright
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Capturar dashboard
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={"width": 1600, "height": 1200})
+              page.goto("http://localhost:3000/login")
+              page.locator('input[name="user"]').fill("admin")
+              page.locator('input[name="password"]').fill("admin")
+              page.get_by_role("button", name="Log in", exact=True).click()
+              page.wait_for_timeout(5000)
+              skip = page.get_by_text("Skip", exact=True)
+              if skip.count():
+                  skip.first.click()
+              page.goto("http://localhost:3000/d/loja-facil/loja-facil-monitoramento")
+              page.get_by_text("Uso de CPU (%)", exact=True).wait_for(timeout=60000)
+              page.wait_for_timeout(15000)
+              page.screenshot(path="dashboard.png", full_page=True)
+              browser.close()
+          PY
+
+      - name: Salvar imagem do dashboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-grafana
+          path: dashboard.png
 
       - name: Exibir logs
         if: always()
