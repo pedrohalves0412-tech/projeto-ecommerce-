@@ -36,8 +36,12 @@ jobs:
       - name: Verificar Prometheus
         run: curl -fsS http://localhost:9090/api/v1/targets
 
-      - name: Verificar Grafana
-        run: curl -fsS http://localhost:3000/api/health
+           - name: Verificar Grafana
+        run: |
+          curl -fsS http://localhost:3000/api/health
+          curl -fsS -u admin:admin http://localhost:3000/api/datasources/uid/prometheus
+          curl -fsS -u admin:admin http://localhost:3000/api/datasources/uid/prometheus/health
+          curl -fsS "http://localhost:9090/api/v1/query?query=up"
 
       - name: Instalar Playwright
         run: |
