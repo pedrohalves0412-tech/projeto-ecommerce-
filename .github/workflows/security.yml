@@ -37,24 +37,24 @@ jobs:
         run: pip-audit -r requirements.txt
 
       - name: Construir imagem Docker
-        run: docker compose build app
+        run: docker build -t loja-facil:1.0 .
 
       - name: Analisar imagem com Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: 'projeto-ecommerce-app'
+          image-ref: 'loja-facil:1.0'
           format: 'table'
           severity: 'HIGH,CRITICAL'
           exit-code: '0'
 
       - name: Deploy de teste
-        run: docker compose up -d --no-build
+        run: docker run -d --name loja-facil -p 5000:5000 loja-facil:1.0
 
       - name: Aguardar inicializacao
         run: sleep 30
 
       - name: Verificar containers
-        run: docker compose ps
+        run: docker ps
 
       - name: Analise DAST
         run: |
@@ -65,4 +65,4 @@ jobs:
       - name: Verificar seguranca dos logs
         run: |
           curl --fail http://127.0.0.1:5000/
-          docker compose logs --tail=30 app
+          docker logs --tail=30 loja-facil
